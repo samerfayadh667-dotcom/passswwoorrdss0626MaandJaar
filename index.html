@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mijn Kookrecepten - وصفات طبخ</title>
+    <style>
+        :root {
+            --primary-color: #E67E22;
+            --bg-color: #FAF9F6;
+            --card-bg: #FFFFFF;
+            --text-color: #2C3E50;
+            --secondary-text: #7F8C8D;
+            --border-color: #DCDDE1;
+            --danger-color: #E74C3C;
+            --success-color: #27AE60;
+            --input-bg: #FFFFFF;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #1C1C1E;
+            --card-bg: #2C2C2E;
+            --text-color: #F2F2F7;
+            --secondary-text: #AEAEB2;
+            --border-color: #3A3A3C;
+            --input-bg: #3A3A3C;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        body {
+            margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text-color);
+            display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+        }
+
+        /* Login Screen */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 1000; padding: 20px;
+        }
+
+        .login-card {
+            background: var(--card-bg); padding: 30px; border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); width: 100%; max-width: 350px;
+            text-align: center; border-top: 5px solid var(--primary-color);
+        }
+
+        /* Main UI */
+        header {
+            background: var(--card-bg); padding: 60px 20px 15px;
+            border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 100;
+        }
+
+        h1 { margin: 0; font-size: 20px; font-weight: 700; color: var(--primary-color); }
+
+        .search-container { padding: 10px 20px; background: var(--card-bg); }
+
+        input[type="text"], input[type="password"], textarea {
+            width: 100%; padding: 12px 15px; margin: 8px 0;
+            border: 1px solid var(--border-color); border-radius: 12px;
+            font-size: 16px; background: var(--input-bg); color: var(--text-color); outline: none;
+        }
+
+        button {
+            background: var(--primary-color); color: white; border: none;
+            padding: 14px 20px; border-radius: 12px; font-size: 16px;
+            font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px;
+        }
+
+        button:active { opacity: 0.8; transform: scale(0.98); }
+
+        .btn-secondary { background: var(--border-color); color: var(--text-color); }
+        .btn-danger { background: var(--danger-color); }
+        .btn-success { background: var(--success-color); }
+        .btn-small { padding: 8px 12px; font-size: 12px; width: auto; margin: 0; }
+
+        /* List View */
+        #main-content { flex: 1; overflow-y: auto; padding: 10px 20px 100px; }
+
+        .recipe-card {
+            background: var(--card-bg); border-radius: 18px; padding: 18px;
+            margin-bottom: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .recipe-title { font-weight: 700; font-size: 18px; color: var(--primary-color); margin-bottom: 8px; display: block; }
+
+        .recipe-detail {
+            font-size: 14px; color: var(--secondary-text); margin: 5px 0;
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--bg-color); padding: 8px 12px; border-radius: 8px;
+        }
+
+        .copy-btn { background: var(--primary-color); color: white; width: auto; padding: 4px 10px; margin: 0; font-size: 11px; border-radius: 6px; }
+
+        /* Floating Buttons */
+        .fab-container { position: fixed; bottom: 30px; right: 20px; display: flex; flex-direction: column; gap: 15px; z-index: 200; }
+        .fab { width: 60px; height: 60px; border-radius: 30px; background: var(--primary-color); color: white; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .fab-gen { background: #3498DB; font-size: 22px; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 300; justify-content: center; align-items: flex-end; }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 500px; border-radius: 25px 25px 0 0; padding: 25px; animation: slideUp 0.3s ease-out; max-height: 90vh; overflow-y: auto; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .instruction-text { font-size: 14px; line-height: 1.6; color: var(--text-color); }
+        .instruction-text b { color: var(--primary-color); }
+
+        .hidden { display: none !important; }
+        
+        @media screen and (max-width: 430px) {
+            header { padding-top: 55px; }
+            .modal-content { padding-bottom: 60px; }
+        }
+
+        .recipe-notes {
+            font-size: 14px; color: var(--secondary-text); margin-top: 12px; padding: 10px;
+            background: var(--bg-color); border-radius: 10px; border: 1px dashed var(--primary-color); white-space: pre-wrap;
+        }
+
+        #loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center;
+            z-index: 2000; color: white; font-weight: bold;
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+    <div id="loading-overlay">Verwerken...</div>
+
+    <!-- Login Screen -->
+    <div id="login-screen">
+        <div class="login-card">
+            <h2>وصفات طبخ - Mijn Recepten</h2>
+            <p style="color: var(--secondary-text); font-size: 14px;">Voer de keukencode in</p>
+            <input type="password" id="master-password-input" placeholder="Wachtwoord">
+            <button onclick="checkLogin()">Openen</button>
+            <p id="login-error" style="color: var(--danger-color); font-size: 12px; margin-top: 10px;" class="hidden">Onjuiste code of foutieve data</p>
+            <p style="font-size: 10px; color: var(--secondary-text); margin-top: 20px;">AES-256 Military Grade Encryption Active</p>
+        </div>
+    </div>
+
+    <!-- Main Interface -->
+    <header>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1>Mijn Kookboek</h1>
+            <div style="display: flex; gap: 8px;">
+                <button onclick="toggleTheme()" class="btn-secondary btn-small" id="theme-btn">🌙</button>
+                <button onclick="showSettings()" class="btn-secondary btn-small">⚙️</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="search-container">
+        <input type="text" id="search-input" placeholder="Zoek recept (NL/AR/EN)..." oninput="renderNotes()">
+    </div>
+
+    <main id="main-content">
+        <!-- Content -->
+    </main>
+
+    <div class="fab-container">
+        <div class="fab fab-gen" onclick="openGenerator()">✨</div>
+        <div class="fab" onclick="openModal()">+</div>
+    </div>
+
+    <!-- Generator Modal -->
+    <div id="gen-modal" class="modal" onclick="if(event.target==this) closeGenerator()">
+        <div class="modal-content">
+            <h2>Sterk Kruid Generator ✨</h2>
+            <p style="font-size: 14px; color: var(--secondary-text);">Genereer een veilig wachtwoord</p>
+            <div style="background: var(--bg-color); padding: 20px; border-radius: 15px; margin: 15px 0; border: 2px dashed var(--primary-color);">
+                <h3 id="generated-pass-display" style="word-break: break-all; text-align: center; font-family: monospace; letter-spacing: 2px;">........</h3>
+            </div>
+            <button onclick="generateStrongPassword()">Nieuwe Genereren</button>
+            <button onclick="copyGeneratedPass()" class="btn-secondary">Kopieer & Sluit</button>
+            <button onclick="closeGenerator()" class="btn-secondary" style="margin-top: 10px;">Annuleren</button>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="note-modal" class="modal" onclick="if(event.target==this) closeModal()">
+        <div class="modal-content">
+            <h2 id="modal-title">Nieuw Recept</h2>
+            <input type="hidden" id="edit-index">
+            <input type="text" id="note-label" placeholder="Naam van het gerecht (Titel)">
+            <input type="text" id="note-user" placeholder="Hoofdingrediënt (Gebruikersnaam)">
+            <input type="text" id="note-pass" placeholder="Geheim kruid (Wachtwoord)">
+            <textarea id="note-extra" rows="4" placeholder="Bereidingswijze & Notities..."></textarea>
+            <button onclick="saveNote()">Opslaan</button>
+            <button onclick="closeModal()" class="btn-secondary">Sluiten</button>
+            <button id="delete-btn" onclick="deleteNote()" class="btn-danger hidden">Verwijderen</button>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal" onclick="if(event.target==this) closeSettings()">
+        <div class="modal-content">
+            <h2>Instellingen - إعدادات</h2>
+            <button onclick="showInstructions()" style="background: #3498DB;">📖 Instructies (تعليمات التشغيل)</button>
+            
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
+            
+            <p style="font-size: 14px; color: var(--secondary-text);">Data Beheer (Backup & Herstel)</p>
+            <button onclick="exportData()" class="btn-success">📤 Backup Exporteren (تصدير)</button>
+            <button onclick="document.getElementById('import-file').click()" style="background: #3498DB; margin-top: 10px;">📥 Data Importeren (استرجاع)</button>
+            <input type="file" id="import-file" class="hidden" accept=".json" onchange="importData(event)">
+            
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
+            
+            <p style="font-size: 14px; color: var(--secondary-text);">Toegangscode wijzigen</p>
+            <p style="font-size: 11px; color: var(--danger-color);">Let op: Bij wijzigen wordt alles opnieuw versleuteld.</p>
+            <input type="password" id="new-master-pass" placeholder="Nieuwe Code">
+            <button onclick="updateMasterPassword()">Code Bijwerken</button>
+            
+            <button onclick="resetApp()" class="btn-danger" style="margin-top: 20px;">⚠️ Alles Wissen (Reset)</button>
+            <button onclick="closeSettings()" class="btn-secondary" style="margin-top: 10px;">Sluiten</button>
+        </div>
+    </div>
+
+    <!-- Instructions Modal -->
+    <div id="instr-modal" class="modal" onclick="if(event.target==this) closeInstructions()">
+        <div class="modal-content" style="max-height: 80vh;">
+            <h2 style="text-align: center;">📖 تعليمات التشغيل</h2>
+            <div class="instruction-text" dir="rtl">
+                <p><b>🔐 أمان AES-256:</b> هذه النسخة مشفرة تشفيراً كاملاً. كلمة سرك هي المفتاح الوحيد لفك التشفير. إذا ضاعت كلمة السر، لا يمكن استعادة البيانات نهائياً.</p>
+                <p><b>1. الحفظ على GitHub:</b></p>
+                <ul>
+                    <li>ارفع الملف لمستودع Private وفعّل GitHub Pages.</li>
+                </ul>
+                <p><b>2. التثبيت على iPhone:</b></p>
+                <ul>
+                    <li>من Safari اختر "Add to Home Screen".</li>
+                </ul>
+                <p><b>3. استرجاع البيانات:</b></p>
+                <ul>
+                    <li>استخدم زر "Data Importeren" لرفع ملف الـ Backup.</li>
+                </ul>
+            </div>
+            <button onclick="closeInstructions()" class="btn-secondary">Sluiten</button>
+        </div>
+    </div>
+
+    <script>
+        // --- SECURITY ENGINE (AES-GCM 256) ---
+        let notes = [];
+        let sessionKey = null; // Key is only in memory during session
+        let currentTheme = localStorage.getItem('cook_theme') || 'light';
+
+        async function deriveKey(password, salt) {
+            const encoder = new TextEncoder();
+            const passwordKey = await crypto.subtle.importKey(
+                "raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]
+            );
+            return crypto.subtle.deriveKey(
+                { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+                passwordKey,
+                { name: "AES-GCM", length: 256 },
+                false, ["encrypt", "decrypt"]
+            );
+        }
+
+        async function encryptData(data, password) {
+            const encoder = new TextEncoder();
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const key = await deriveKey(password, salt);
+            const encrypted = await crypto.subtle.encrypt(
+                { name: "AES-GCM", iv: iv },
+                key,
+                encoder.encode(JSON.stringify(data))
+            );
+            
+            // Return salt + iv + encrypted data as base64
+            const combined = new Uint8Array(salt.length + iv.length + encrypted.byteLength);
+            combined.set(salt, 0);
+            combined.set(iv, salt.length);
+            combined.set(new Uint8Array(encrypted), salt.length + iv.length);
+            return btoa(String.fromCharCode.apply(null, combined));
+        }
+
+        async function decryptData(encryptedBase64, password) {
+            try {
+                const combined = new Uint8Array(atob(encryptedBase64).split("").map(c => c.charCodeAt(0)));
+                const salt = combined.slice(0, 16);
+                const iv = combined.slice(16, 28);
+                const data = combined.slice(28);
+                const key = await deriveKey(password, salt);
+                const decrypted = await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv: iv },
+                    key,
+                    data
+                );
+                return JSON.parse(new TextDecoder().decode(decrypted));
+            } catch (e) {
+                throw new Error("Invalid key or corrupted data");
+            }
+        }
+
+        // --- APP LOGIC ---
+        document.body.setAttribute('data-theme', currentTheme);
+        document.getElementById('theme-btn').innerText = currentTheme === 'light' ? '🌙' : '☀️';
+
+        function toggleTheme() {
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.body.setAttribute('data-theme', currentTheme);
+            localStorage.setItem('cook_theme', currentTheme);
+            document.getElementById('theme-btn').innerText = currentTheme === 'light' ? '🌙' : '☀️';
+        }
+
+        async function checkLogin() {
+            const password = document.getElementById('master-password-input').value;
+            const encrypted = localStorage.getItem('cook_vault');
+            
+            document.getElementById('loading-overlay').style.display = 'flex';
+            
+            try {
+                if (!encrypted) {
+                    // First time or reset - default pass 1234
+                    if (password === "1234" || localStorage.getItem('cook_init') === 'done') {
+                        sessionKey = password;
+                        notes = [];
+                        localStorage.setItem('cook_init', 'done');
+                        document.getElementById('login-screen').classList.add('hidden');
+                        renderNotes();
+                    } else { throw new Error(); }
+                } else {
+                    notes = await decryptData(encrypted, password);
+                    sessionKey = password;
+                    document.getElementById('login-screen').classList.add('hidden');
+                    renderNotes();
+                }
+            } catch (e) {
+                document.getElementById('login-error').classList.remove('hidden');
+                setTimeout(() => document.getElementById('login-error').classList.add('hidden'), 2000);
+            } finally {
+                document.getElementById('loading-overlay').style.display = 'none';
+            }
+        }
+
+        async function saveToVault() {
+            if (!sessionKey) return;
+            const encrypted = await encryptData(notes, sessionKey);
+            localStorage.setItem('cook_vault', encrypted);
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('main-content');
+            const search = document.getElementById('search-input').value.toLowerCase();
+            container.innerHTML = '';
+            const filtered = notes.filter(n => n.label.toLowerCase().includes(search) || n.user.toLowerCase().includes(search) || n.extra.toLowerCase().includes(search));
+            if (filtered.length === 0) { container.innerHTML = '<p style="text-align:center; color:var(--secondary-text); margin-top:50px;">Geen recepten</p>'; return; }
+            filtered.forEach((note) => {
+                const actualIndex = notes.indexOf(note);
+                const card = document.createElement('div');
+                card.className = 'recipe-card';
+                card.innerHTML = `
+                    <span class="recipe-title">${note.label}</span>
+                    <div class="recipe-detail"><span>Ingrediënt: ${note.user}</span><button class="copy-btn" onclick="copyText('${note.user}')">Kopieer</button></div>
+                    <div class="recipe-detail"><span>Kruid: ••••••••</span><button class="copy-btn" onclick="copyText('${note.pass}')">Kopieer</button></div>
+                    ${note.extra ? `<div class="recipe-notes">${note.extra}</div>` : ''}
+                    <button class="btn-secondary btn-small" style="margin-top:10px; width:100%;" onclick="openModal(${actualIndex})">📝 Bewerken (تعديل)</button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function openModal(index = -1) {
+            document.getElementById('note-modal').style.display = 'flex';
+            if (index > -1) {
+                document.getElementById('modal-title').innerText = 'Recept Bewerken';
+                document.getElementById('edit-index').value = index;
+                document.getElementById('note-label').value = notes[index].label;
+                document.getElementById('note-user').value = notes[index].user;
+                document.getElementById('note-pass').value = notes[index].pass;
+                document.getElementById('note-extra').value = notes[index].extra;
+                document.getElementById('delete-btn').classList.remove('hidden');
+            } else {
+                document.getElementById('modal-title').innerText = 'Nieuw Recept';
+                document.getElementById('edit-index').value = -1;
+                document.getElementById('note-label').value = '';
+                document.getElementById('note-user').value = '';
+                document.getElementById('note-pass').value = '';
+                document.getElementById('note-extra').value = '';
+                document.getElementById('delete-btn').classList.add('hidden');
+            }
+        }
+
+        function closeModal() { document.getElementById('note-modal').style.display = 'none'; }
+
+        async function saveNote() {
+            const index = parseInt(document.getElementById('edit-index').value);
+            const newNote = { label: document.getElementById('note-label').value || 'Naamloos', user: document.getElementById('note-user').value, pass: document.getElementById('note-pass').value, extra: document.getElementById('note-extra').value };
+            if (index > -1) notes[index] = newNote; else notes.push(newNote);
+            await saveToVault(); renderNotes(); closeModal();
+        }
+
+        async function deleteNote() { if (confirm('Verwijderen?')) { notes.splice(parseInt(document.getElementById('edit-index').value), 1); await saveToVault(); renderNotes(); closeModal(); } }
+
+        function openGenerator() { document.getElementById('gen-modal').style.display = 'flex'; generateStrongPassword(); }
+        function closeGenerator() { document.getElementById('gen-modal').style.display = 'none'; }
+        
+        function generateStrongPassword() {
+            const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+~`|}{[]:;?><,./-=";
+            let pass = ""; for (let i = 0; i < 16; i++) pass += chars.charAt(Math.floor(Math.random() * chars.length));
+            document.getElementById('generated-pass-display').innerText = pass;
+        }
+
+        function copyGeneratedPass() { copyText(document.getElementById('generated-pass-display').innerText); closeGenerator(); }
+
+        function showSettings() { document.getElementById('settings-modal').style.display = 'flex'; }
+        function closeSettings() { document.getElementById('settings-modal').style.display = 'none'; }
+        function showInstructions() { document.getElementById('instr-modal').style.display = 'flex'; }
+        function closeInstructions() { document.getElementById('instr-modal').style.display = 'none'; }
+
+        async function updateMasterPassword() {
+            const newPass = document.getElementById('new-master-pass').value;
+            if (newPass.length < 4) { alert('Te kort!'); return; }
+            sessionKey = newPass;
+            await saveToVault();
+            alert('Bijgewerkt! Uw data هو الآن مشفر بالرمز الجديد.');
+            closeSettings();
+        }
+
+        function exportData() {
+            const encrypted = localStorage.getItem('cook_vault');
+            if (!encrypted) { alert("Geen data om te exporteren!"); return; }
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ vault: encrypted }));
+            const a = document.createElement('a'); a.href = dataStr; a.download = "kookboek_encrypted_backup.json"; a.click();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.vault) {
+                        if (confirm('Wilt u de huidige gegevens vervangen? (U heeft de juiste code nodig om deze backup te openen)')) {
+                            localStorage.setItem('cook_vault', imported.vault);
+                            location.reload();
+                        }
+                    }
+                } catch(err) { alert('Fout bij importerن!'); }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetApp() { if (confirm('⚠️ Alles wissen? Dit kan niet ongedaan worden gemaakt.')) { localStorage.clear(); location.reload(); } }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const t = document.createElement('div'); t.innerText = 'Gekopieerd!'; t.style.cssText = 'position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:var(--primary-color); color:white; padding:10px 20px; border-radius:25px; z-index:1000;';
+                document.body.appendChild(t); setTimeout(() => t.remove(), 1500);
+            });
+        }
+
+        document.getElementById('master-password-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') checkLogin(); });
+    </script>
+</body>
+</html>
